@@ -1,0 +1,12 @@
+{
+  "slug": "badminton",
+  "name": "별무리 배드민턴",
+  "schema": "badminton",
+  "db_role": "badminton_dev",
+  "bucket": "badminton",
+  "function": "badminton-fn",
+  "secret_prefix": "BADMINTON_",
+  "supabase_ref": "psupfmarnyxontorftio",
+  "url": "https://apps.bmrschool.net/badminton/",
+  "template": "bmr-app-templates v2"
+}
