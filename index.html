@@ -3,31 +3,232 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>별무리 배드민턴 · 준비 중 · BMR APPS</title>
-<meta name="description" content="별무리 배드민턴 — 준비 중인 페이지입니다 (BMR APPS)">
-<meta name="theme-color" content="#0abbee">
-<meta name="robots" content="noindex">
+<title>별무리 배드민턴</title>
+<meta name="description" content="매주 월요일 16:30~18:00 선생님 모임">
+<meta name="theme-color" content="#FEF7D6">
 <link rel="icon" href="https://psupfmarnyxontorftio.supabase.co/functions/v1/hub-favicon?slug=badminton">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="별무리 배드민턴">
+<meta property="og:title" content="별무리 배드민턴">
+<meta property="og:description" content="매주 월요일 16:30~18:00 선생님 모임">
+<meta property="og:url" content="https://apps.bmrschool.net/badminton/">
+<meta property="og:image" content="https://apps.bmrschool.net/badminton/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="별무리 배드민턴">
+<meta property="og:locale" content="ko_KR">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="별무리 배드민턴">
+<meta name="twitter:description" content="매주 월요일 16:30~18:00 선생님 모임">
+<meta name="twitter:image" content="https://apps.bmrschool.net/badminton/og.png">
 </head>
 <body>
-<!-- 준비 중 안내 페이지입니다. 앱을 만들면 이 파일(index.html)을 내 앱 화면으로 바꾸세요.
-     개발에 필요한 정보는 BMR APPS 허브의 '내 서비스 정보 → 개발 정보'와 저장소 README.md 에 있습니다. -->
-<header class="top">
-  <a class="mark" href="https://apps.bmrschool.net/" aria-label="BMR APPS 메인 화면"><span>BMR</span><span>APPS</span></a>
-</header>
-<main class="wrap">
-  <section class="hero">
-    <div class="copy">
-      <span class="eyebrow">준비 중</span>
-      <h1 data-app-name>별무리 배드민턴</h1>
-      <p class="desc" data-app-desc hidden></p>
-      <p class="notice"><b>준비 중인 페이지입니다.</b> 곧 이 주소에서 서비스를 열 예정이에요.</p>
-      <a class="btn" href="https://apps.bmrschool.net/">BMR APPS 서비스 둘러보기</a>
+
+<!-- 최초 접속: 데이터를 불러오는 동안 보이는 대기 화면 -->
+<div class="boot" id="boot" role="status" aria-live="polite">
+  <div class="boot-inner">
+    <div class="boot-badge"><img src="/racket_shuttle.png" alt=""></div>
+    <h2>별무리 배드민턴</h2>
+    <p class="boot-msg" id="bootMsg">화면을 준비하는 중입니다…</p>
+    <div class="boot-bar"><i id="bootBar"></i></div>
+    <p class="boot-note">기록을 불러오는 중입니다. 잠시만 기다려 주세요.</p>
+    <p class="boot-elapsed" id="bootElapsed"></p>
+    <button class="boot-retry" id="bootRetry" hidden>다시 시도</button>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="badge"><img src="/racket_shuttle.png" alt=""></div>
+    <div class="hbrand">
+      <h1>별무리 배드민턴</h1>
+      <p>매주 월요일 16:30~18:00 선생님 모임</p>
     </div>
-    <div class="art" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i></div>
+    <div class="hstat"><b id="heroCount">0</b><span>누적 경기</span></div>
+  </div>
+  <div class="hero-bar">
+    <div class="theme-pick" id="themePick" role="group" aria-label="테마 선택">
+      <button type="button" data-theme="yellow" aria-pressed="false"><i aria-hidden="true"></i>Yellow</button>
+      <button type="button" data-theme="navy" aria-pressed="false"><i aria-hidden="true"></i>Navy</button>
+      <button type="button" data-theme="night" aria-pressed="false"><i aria-hidden="true"></i>Night</button>
+    </div>
+  </div>
+  <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
+    <path class="r1" d="M0 6 H400" stroke-width="1.5" fill="none"/>
+    <path class="r2" d="M0 13 H400" stroke-width="1.5" fill="none"/>
+    <path class="r1" d="M120 2 V20 M280 2 V20" stroke-width="1.5" fill="none"/>
+  </svg>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 기록 ============ -->
+  <section class="screen" id="screen-record">
+    <div class="rec-grid">
+      <div class="rec-col">
+        <div class="card datebar">
+          <label class="datebtn" aria-label="날짜 변경">
+            <span class="dnum" id="dateNum">12/15</span>
+            <span class="dow" id="dateDow">화요일</span>
+            <input class="date-native" type="date" id="dateInput" aria-label="날짜 선택">
+          </label>
+          <span class="today-tag" id="dateTodayTag">오늘</span>
+          <button class="today-btn" id="dateTodayBtn" data-act="date-today" hidden>오늘로</button>
+        </div>
+
+        <div class="card" id="entryCard">
+          <div class="entry-head">
+            <div class="card-title">경기 기록</div>
+            <div class="seg" id="modeSeg">
+              <button data-act="mode" data-mode="doubles">복식</button>
+              <button data-act="mode" data-mode="singles">단식</button>
+              <button data-act="mode" data-mode="triples">3:3</button>
+            </div>
+          </div>
+          <div id="editBanner"></div>
+          <div class="court" id="court"></div>
+          <div class="pickwrap">
+            <div class="picklabel"><span>선생님을 눌러 팀에 넣기</span><span class="hint" id="pickHint">A팀 → B팀 순서로</span></div>
+            <div class="chips" id="entryRoster"></div>
+          </div>
+          <div class="entry-actions">
+            <button class="btn primary" id="saveMatch" data-act="save-match">경기 저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rec-col">
+        <button class="planbtn" data-act="open-plan">
+          <span class="pb-ico">🏸</span>
+          <span class="pb-t">
+            <b>자동 매치표 짜기</b>
+            <small>참석 선생님만 골라 리그전 대진표를 만들어요</small>
+          </span>
+          <span class="pb-arrow">›</span>
+        </button>
+
+        <div class="card" id="planCard" hidden>
+          <div class="plan-head">
+            <div class="card-title" id="planCardTitle">리그전 대진표</div>
+            <div class="plan-actions">
+              <button class="mini" data-act="open-plan">다시 짜기</button>
+              <button class="mini danger" data-act="clear-plan">지우기</button>
+            </div>
+          </div>
+          <div class="roundlist" id="planCardList"></div>
+        </div>
+
+        <div class="card" id="dayCard">
+          <div class="plan-head">
+            <div class="card-title" id="dayTitle">경기 목록</div>
+            <div class="mini" id="dayCount">0경기</div>
+          </div>
+          <div id="dayList"></div>
+        </div>
+      </div>
+    </div>
   </section>
+
+  <!-- ============ 누적 전적 ============ -->
+  <section class="screen" id="screen-stats" hidden>
+    <div class="card">
+      <div class="periodrow">
+        <div class="seg" id="periodSeg">
+          <button data-act="period" data-type="all">전체</button>
+          <button data-act="period" data-type="month">이번 달</button>
+        </div>
+        <select class="months" id="monthSelect" aria-label="월 선택"></select>
+      </div>
+    </div>
+
+    <div class="summary" id="statSummary"></div>
+
+    <div class="subtabs" id="statSubtabs">
+      <button data-act="stat-view" data-view="rank">순위</button>
+      <button data-act="stat-view" data-view="chem">파트너 궁합</button>
+    </div>
+
+    <div id="rankView"></div>
+    <div id="chemView" hidden></div>
+
+    <div class="card">
+      <div class="sec-head"><div class="card-title">날짜별 기록</div><small id="histCount" class="card-title-sub"></small></div>
+      <div id="histList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 선생님 ============ -->
+  <section class="screen" id="screen-roster" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div class="card-title">선생님 명단 <small id="rosterCount"></small></div>
+      </div>
+      <div class="addrow">
+        <input id="newName" placeholder="선생님 성함" autocomplete="off" enterkeyhint="done">
+        <button class="btn primary" data-act="add-player">추가</button>
+      </div>
+      <ul class="rlist" id="rosterList"></ul>
+      <p class="hintline">이름을 누르면 누적 전적과 파트너 궁합을 볼 수 있어요. 기록이 있는 선생님은 삭제되지 않습니다.</p>
+    </div>
+  </section>
+
 </main>
-<footer class="foot">별무리 개발자들이 함께 만들고 나누는 공간 · <a href="https://apps.bmrschool.net/">BMR APPS</a></footer>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab" data-act="tab" data-tab="record"><span class="ico">🏸</span>기록</button>
+    <button class="tab" data-act="tab" data-tab="stats"><span class="ico">📊</span>누적 전적</button>
+    <button class="tab" data-act="tab" data-tab="roster"><span class="ico">👥</span>선생님</button>
+  </div>
+</nav>
+
+<!-- 자동 매치표 drawer -->
+<div class="overlay" id="planOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="자동 매치표 짜기">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h2>자동 매치표 짜기</h2>
+        <p class="sheet-sub" id="planSub"></p>
+      </div>
+      <button class="ibtn" data-act="close-plan" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body" id="planBody"></div>
+  </div>
+</div>
+
+<!-- 선생님 상세 -->
+<div class="overlay" id="playerOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="선생님 전적">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="playerName">선생님</h2>
+      <button class="ibtn" data-act="close-player" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body" id="playerBody"></div>
+  </div>
+</div>
+
+<!-- 확인/입력 대화상자 -->
+<div class="overlay" id="dlgOverlay" hidden>
+  <div class="dlg" role="dialog" aria-modal="true">
+    <h3 id="dlgTitle">확인</h3>
+    <p id="dlgMsg"></p>
+    <input class="dlg-input" id="dlgInput" hidden autocomplete="off">
+    <div class="dlg-actions">
+      <button class="btn ghost" data-act="dlg-cancel" id="dlgCancel">취소</button>
+      <button class="btn primary" data-act="dlg-ok" id="dlgOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
