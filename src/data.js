@@ -6,6 +6,17 @@ import { supabase } from './supabase.js';
 const PLAYER_COLS = 'id,name,ord,ts';
 const MATCH_COLS = 'id,match_date,mode,team_a,team_b,score_a,score_b,ts,src';
 const PLAN_COLS = 'plan_date,mode,player_ids,per_game,src,ts,matches';
+const SETTINGS_COLS = 'title,subtitle,triples_enabled,default_mode,default_target_score,notice';
+
+// 모임 공통 설정 기본값 (DB 의 badminton.app_settings 한 행과 같은 값)
+const DEFAULT_SETTINGS = {
+  title: '별무리 배드민턴',
+  subtitle: '매주 월요일 16:30~18:00 선생님 모임',
+  triplesEnabled: true,
+  defaultMode: 'doubles',
+  defaultTargetScore: 21,
+  notice: '',
+};
 
 function fail(error){ throw error || new Error('request_failed'); }
 
@@ -53,12 +64,59 @@ function matchRow(m){
   };
 }
 
-// /api/bootstrap — 선생님·경기·대진표 전체
+function settingsFromRow(r){
+  if(!r) return Object.assign({}, DEFAULT_SETTINGS);
+  const mode = ['singles', 'doubles', 'triples'].indexOf(r.default_mode) >= 0 ? r.default_mode : DEFAULT_SETTINGS.defaultMode;
+  const score = [11, 15, 21, 25].indexOf(Number(r.default_target_score)) >= 0 ? Number(r.default_target_score) : DEFAULT_SETTINGS.defaultTargetScore;
+  return {
+    title: typeof r.title === 'string' && r.title.trim() ? r.title : DEFAULT_SETTINGS.title,
+    subtitle: typeof r.subtitle === 'string' ? r.subtitle : DEFAULT_SETTINGS.subtitle,
+    triplesEnabled: r.triples_enabled !== false,
+    defaultMode: mode,
+    defaultTargetScore: score,
+    notice: typeof r.notice === 'string' ? r.notice : '',
+  };
+}
+
+// 모임 공통 설정 (badminton.app_settings 의 id = 1 행). 표가 아직 없거나 연결이 잠깐 끊겨도
+// 앱 전체가 멈추지 않도록 null 로 넘기고 화면은 기본값을 쓴다.
+export async function loadSettings(){
+  try {
+    const { data, error } = await supabase.from('app_settings').select(SETTINGS_COLS).eq('id', 1).maybeSingle();
+    if(error) return null;
+    return settingsFromRow(data);
+  } catch {
+    return null;
+  }
+}
+
+// 모임 공통 설정 저장 (한 행만 upsert)
+export async function saveSettings(s){
+  const row = {
+    id: 1,
+    title: String(s.title || '').trim() || DEFAULT_SETTINGS.title,
+    subtitle: String(s.subtitle || '').trim(),
+    triples_enabled: !!s.triplesEnabled,
+    default_mode: s.defaultMode || DEFAULT_SETTINGS.defaultMode,
+    default_target_score: Number(s.defaultTargetScore) || DEFAULT_SETTINGS.defaultTargetScore,
+    notice: String(s.notice || '').trim(),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase.from('app_settings')
+    .upsert(row, { onConflict: 'id' })
+    .select(SETTINGS_COLS)
+    .single();
+  if(error) fail(error);
+  return settingsFromRow(data);
+}
+
+// /api/bootstrap — 선생님·경기·대진표·공통 설정 전체
 export async function loadAll(){
-  const [playersRes, matchesRes, plansRes] = await Promise.all([
+  const [playersRes, matchesRes, plansRes, settings] = await Promise.all([
     supabase.from('players').select(PLAYER_COLS).order('ord', { ascending: true }).order('name', { ascending: true }),
     supabase.from('matches').select(MATCH_COLS).order('match_date', { ascending: true }).order('ts', { ascending: true }),
     supabase.from('plans').select(PLAN_COLS).order('plan_date', { ascending: true }),
+    loadSettings(),
   ]);
   if(playersRes.error) fail(playersRes.error);
   if(matchesRes.error) fail(matchesRes.error);
@@ -72,8 +130,11 @@ export async function loadAll(){
     players: (playersRes.data || []).map(playerFromRow),
     matches: (matchesRes.data || []).map(matchFromRow),
     plans,
+    settings,
   };
 }
+
+export { DEFAULT_SETTINGS };
 
 // POST /api/players — 선생님 추가
 export async function insertPlayerRow(p){

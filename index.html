@@ -33,7 +33,7 @@
 <div class="boot" id="boot" role="status" aria-live="polite">
   <div class="boot-inner">
     <div class="boot-badge"><img src="/racket_shuttle.png" alt=""></div>
-    <h2>별무리 배드민턴</h2>
+    <h2 id="bootTitle">별무리 배드민턴</h2>
     <p class="boot-msg" id="bootMsg">화면을 준비하는 중입니다…</p>
     <div class="boot-bar"><i id="bootBar"></i></div>
     <p class="boot-note">기록을 불러오는 중입니다. 잠시만 기다려 주세요.</p>
@@ -46,17 +46,13 @@
   <div class="hero-inner">
     <div class="badge"><img src="/racket_shuttle.png" alt=""></div>
     <div class="hbrand">
-      <h1>별무리 배드민턴</h1>
-      <p>매주 월요일 16:30~18:00 선생님 모임</p>
+      <h1 id="heroTitle">별무리 배드민턴</h1>
+      <p id="heroSub">매주 월요일 16:30~18:00 선생님 모임</p>
     </div>
     <div class="hstat"><b id="heroCount">0</b><span>누적 경기</span></div>
   </div>
   <div class="hero-bar">
-    <div class="theme-pick" id="themePick" role="group" aria-label="테마 선택">
-      <button type="button" data-theme="yellow" aria-pressed="false"><i aria-hidden="true"></i>Yellow</button>
-      <button type="button" data-theme="navy" aria-pressed="false"><i aria-hidden="true"></i>Navy</button>
-      <button type="button" data-theme="night" aria-pressed="false"><i aria-hidden="true"></i>Night</button>
-    </div>
+    <button type="button" class="settings-btn" id="settingsBtn" data-act="open-settings" aria-label="설정 열기"><span class="sb-ico" aria-hidden="true">⚙️</span>설정</button>
   </div>
   <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
     <path class="r1" d="M0 6 H400" stroke-width="1.5" fill="none"/>
@@ -66,6 +62,11 @@
 </header>
 
 <main class="wrap">
+
+  <!-- 모임 공통 한줄 공지 (설정에서 입력 · 비우면 숨김) -->
+  <div class="notice-banner" id="noticeBanner" role="status" hidden>
+    <span class="nb-ico" aria-hidden="true">📣</span><span id="noticeText"></span>
+  </div>
 
   <!-- ============ 기록 ============ -->
   <section class="screen" id="screen-record">
@@ -92,6 +93,7 @@
           </div>
           <div id="editBanner"></div>
           <div class="court" id="court"></div>
+          <div class="targetrow" id="targetRow"></div>
           <div class="pickwrap">
             <div class="picklabel"><span>선생님을 눌러 팀에 넣기</span><span class="hint" id="pickHint">A팀 → B팀 순서로</span></div>
             <div class="chips" id="entryRoster"></div>
@@ -211,6 +213,113 @@
       <button class="ibtn" data-act="close-player" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-body" id="playerBody"></div>
+  </div>
+</div>
+
+<!-- 설정 (내 화면 설정 · 모임 공통 설정) -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="sheet settings-sheet" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div>
+        <h2>⚙️ 설정</h2>
+        <p class="sheet-sub">내 화면 설정은 이 기기에만, 모임 공통 설정은 모든 선생님께 적용돼요.</p>
+      </div>
+      <button class="ibtn" data-act="close-settings" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body" id="settingsBody">
+      <section class="set-sec">
+        <div class="set-sec-head">
+          <h3>내 화면 설정</h3>
+          <span class="set-tag">이 기기에만 저장</span>
+        </div>
+        <div class="field">
+          <label>테마</label>
+          <div class="pillrow" id="setThemeRow" role="group" aria-label="테마">
+            <button type="button" class="pill" data-act="pref-theme" data-theme="yellow" aria-pressed="false"><i class="tdot t-yellow" aria-hidden="true"></i>Yellow</button>
+            <button type="button" class="pill" data-act="pref-theme" data-theme="navy" aria-pressed="false"><i class="tdot t-navy" aria-hidden="true"></i>Navy</button>
+            <button type="button" class="pill" data-act="pref-theme" data-theme="night" aria-pressed="false"><i class="tdot t-night" aria-hidden="true"></i>Night</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>글씨체</label>
+          <div class="pillrow" id="setFontRow" role="group" aria-label="글씨체">
+            <button type="button" class="pill f-pretendard" data-act="pref-font" data-font="pretendard" aria-pressed="false">기본 (Pretendard)</button>
+            <button type="button" class="pill f-jua" data-act="pref-font" data-font="jua" aria-pressed="false">둥근 손글씨 (Jua)</button>
+            <button type="button" class="pill f-gowun" data-act="pref-font" data-font="gowun" aria-pressed="false">부드러운 명조 (Gowun Batang)</button>
+            <button type="button" class="pill f-noto" data-act="pref-font" data-font="noto" aria-pressed="false">고딕 (Noto Sans KR)</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>글자 크기</label>
+          <div class="pillrow" id="setSizeRow" role="group" aria-label="글자 크기">
+            <button type="button" class="pill" data-act="pref-size" data-size="small" aria-pressed="false">작게</button>
+            <button type="button" class="pill" data-act="pref-size" data-size="normal" aria-pressed="false">보통</button>
+            <button type="button" class="pill" data-act="pref-size" data-size="large" aria-pressed="false">크게</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>배경 클립아트 <span>헤더 그림 · 빈 화면 그림</span></label>
+          <div class="pillrow" id="setClipRow" role="group" aria-label="배경 클립아트">
+            <button type="button" class="pill" data-act="pref-clipart" data-clip="on" aria-pressed="false">표시</button>
+            <button type="button" class="pill" data-act="pref-clipart" data-clip="off" aria-pressed="false">숨김</button>
+          </div>
+        </div>
+        <div class="set-foot">
+          <button type="button" class="mini" data-act="reset-prefs">내 화면 설정 기본값으로</button>
+        </div>
+      </section>
+
+      <section class="set-sec">
+        <div class="set-sec-head">
+          <h3>모임 공통 설정</h3>
+          <span class="set-tag">모든 선생님께 적용 · DB 저장</span>
+        </div>
+        <div class="field">
+          <label for="setTitle">상단 헤더 제목</label>
+          <input class="set-input" id="setTitle" maxlength="40" autocomplete="off" placeholder="별무리 배드민턴">
+        </div>
+        <div class="field">
+          <label for="setSubtitle">부제목 <span>비우면 숨김</span></label>
+          <input class="set-input" id="setSubtitle" maxlength="80" autocomplete="off" placeholder="매주 월요일 16:30~18:00 선생님 모임">
+        </div>
+        <div class="field">
+          <label>3:3 매치 <span>끄면 3:3 선택지가 숨겨져요</span></label>
+          <div class="pillrow" id="setTriplesRow" role="group" aria-label="3:3 매치">
+            <button type="button" class="pill" data-act="set-triples" data-on="1" aria-pressed="false">켜기</button>
+            <button type="button" class="pill" data-act="set-triples" data-on="0" aria-pressed="false">끄기</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>기본 경기 방식 <span>앱을 열 때 처음 선택되는 방식</span></label>
+          <div class="pillrow" id="setModeRow" role="group" aria-label="기본 경기 방식">
+            <button type="button" class="pill" data-act="set-mode" data-mode="singles" aria-pressed="false">단식 (1:1)</button>
+            <button type="button" class="pill" data-act="set-mode" data-mode="doubles" aria-pressed="false">복식 (2:2)</button>
+            <button type="button" class="pill" data-act="set-mode" data-mode="triples" aria-pressed="false">3:3</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>기본 목표 점수 <span>점수 칸 아래 빠른 입력에 써요</span></label>
+          <div class="pillrow" id="setTargetRow" role="group" aria-label="기본 목표 점수">
+            <button type="button" class="pill" data-act="set-target" data-score="11" aria-pressed="false">11점</button>
+            <button type="button" class="pill" data-act="set-target" data-score="15" aria-pressed="false">15점</button>
+            <button type="button" class="pill" data-act="set-target" data-score="21" aria-pressed="false">21점</button>
+            <button type="button" class="pill" data-act="set-target" data-score="25" aria-pressed="false">25점</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setNotice">상단 한줄 공지 <span>비우면 표시하지 않아요</span></label>
+          <input class="set-input" id="setNotice" maxlength="120" autocomplete="off" placeholder="예: 이번 주는 3:3 경기로 진행해요!">
+        </div>
+        <div class="set-save">
+          <button type="button" class="btn primary" data-act="save-common" id="saveCommonBtn">공통 설정 저장</button>
+          <div class="set-save-row">
+            <span class="set-status" id="setStatus" role="status"></span>
+            <button type="button" class="mini" data-act="reset-common">공통 설정 기본값으로</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </div>
 

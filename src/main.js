@@ -1,16 +1,23 @@
 // 별무리 배드민턴 — 화면·상태·이벤트 (예전 frontend/index.html 의 스크립트를 그대로 옮겼다).
 // 데이터는 Supabase(badminton 스키마)에서 직접 읽고 쓴다 (src/data.js).
 import './style.css';
+// 글씨체(내 화면 설정) — 외부 CDN 은 CSP(font-src 'self')에 막혀 npm 패키지로 함께 번들한다.
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource/jua/400.css';
+import '@fontsource/gowun-batang/400.css';
+import '@fontsource/gowun-batang/700.css';
+import '@fontsource/noto-sans-kr/400.css';
+import '@fontsource/noto-sans-kr/700.css';
 import { session } from './store.js';
 import * as data from './data.js';
-import { initTheme } from './theme.js';
+import { initPrefs, setPref, resetPrefs, syncPrefUI } from './theme.js';
 import {
   PER, teamSize, modeLabel, perGameOptions, defaultPerGame, generateSchedule,
   isValidScore, computeStats, partnerRowsOf, matchesOfPlayer, dayOptionsFromMatches,
 } from './core.js';
 
-// 테마(Yellow · Navy · Night)를 화면 그리기 전에 먼저 입힌다 — localStorage('badminton:theme')
-initTheme();
+// 내 화면 설정(테마 · 글씨체 · 글자 크기 · 배경 클립아트)을 화면 그리기 전에 먼저 입힌다 — localStorage('badminton:...')
+initPrefs();
 
 (function(){
   'use strict';
@@ -24,9 +31,36 @@ initTheme();
      저장소
      ===================================================== */
   // Supabase(badminton 스키마)에서 받아 온 사본. 렌더는 항상 이 사본을 읽는다.
-  var DB = { players: [], matches: [], plans: {} };
+  var DB = { players: [], matches: [], plans: {}, settings: null };
   var DATA_READY = false;
   var PENDING_WRITES = 0;
+
+  // 모임 공통 설정 기본값 (DB badminton.app_settings 의 기본값과 같다)
+  var COMMON_DEFAULTS = {
+    title: '별무리 배드민턴',
+    subtitle: '매주 월요일 16:30~18:00 선생님 모임',
+    triplesEnabled: true,
+    defaultMode: 'doubles',
+    defaultTargetScore: 21,
+    notice: ''
+  };
+
+  function commonSettings(){
+    var s = DB.settings || {};
+    return {
+      title: s.title || COMMON_DEFAULTS.title,
+      subtitle: s.subtitle == null ? COMMON_DEFAULTS.subtitle : s.subtitle,
+      triplesEnabled: s.triplesEnabled !== false,
+      defaultMode: s.defaultMode || COMMON_DEFAULTS.defaultMode,
+      defaultTargetScore: Number(s.defaultTargetScore) || COMMON_DEFAULTS.defaultTargetScore,
+      notice: s.notice || ''
+    };
+  }
+  // 기본 경기 방식이 3:3 인데 3:3 이 꺼져 있으면 복식으로 대신한다.
+  function effectiveDefaultMode(st){
+    st = st || commonSettings();
+    return (st.defaultMode === 'triples' && !st.triplesEnabled) ? 'doubles' : st.defaultMode;
+  }
 
 
   function track(promise){
@@ -60,6 +94,7 @@ initTheme();
       if(p && p.matches) next[p.date || k] = p;
     });
     DB.plans = next;
+    if(data.settings) DB.settings = data.settings;
   }
 
   function findPlayer(id){
@@ -212,7 +247,8 @@ initTheme();
     statView: 'rank',
     chem: null,
     playerSheet: null,
-    planDraft: null
+    planDraft: null,
+    settingsDraft: null
   };
 
   function restoreUI(){
@@ -282,6 +318,25 @@ initTheme();
   /* =====================================================
      렌더 — 공통
      ===================================================== */
+  // 모임 공통 설정(헤더 제목·부제목, 한줄 공지, 3:3 매치 노출)을 화면에 반영한다.
+  function applyCommonUI(){
+    var st = commonSettings();
+    var title = $('#heroTitle');
+    if(title) title.textContent = st.title;
+    var sub = $('#heroSub');
+    if(sub){ sub.textContent = st.subtitle || ''; sub.hidden = !st.subtitle; }
+    var bt = $('#bootTitle');
+    if(bt) bt.textContent = st.title;
+    if(st.title) document.title = st.title;
+    var nb = $('#noticeBanner'), nt = $('#noticeText');
+    var notice = String(st.notice || '').trim();
+    if(nt) nt.textContent = notice;
+    if(nb) nb.hidden = !notice;
+    var tri = document.querySelector('#modeSeg [data-mode="triples"]');
+    if(tri) tri.hidden = !st.triplesEnabled;
+    if(S.mode === 'triples' && !st.triplesEnabled){ S.mode = effectiveDefaultMode(st); fitEntryToMode(); }
+  }
+
   function renderHero(){
     var matches = loadMatches();
     var st = computeStats(matches, loadRoster());
@@ -353,6 +408,14 @@ initTheme();
     $('#court').innerHTML = teamHTML('a') +
       '<div class="vs"><span>VS</span></div>' +
       teamHTML('b');
+
+    var target = Number(commonSettings().defaultTargetScore) || 21;
+    var trow = $('#targetRow');
+    if(trow){
+      trow.innerHTML = '<span class="tlabel">목표 <b>' + target + '</b>점</span>' +
+        '<button type="button" class="tbtn" data-act="score-target" data-team="a">A팀 ' + target + '점</button>' +
+        '<button type="button" class="tbtn" data-act="score-target" data-team="b">B팀 ' + target + '점</button>';
+    }
 
     var roster = loadRoster();
     if(!roster.length){
@@ -707,6 +770,8 @@ initTheme();
     if(!d){
       S.planDraft = d = { players: roster.map(function(p){ return p.id; }), mode: S.mode, perGame: null };
     }
+    var st = commonSettings();
+    if(d.mode === 'triples' && !st.triplesEnabled){ d.mode = effectiveDefaultMode(st); d.perGame = null; }
     // 명단이 바뀐 경우 정리
     var validIds = roster.map(function(p){ return p.id; });
     d.players = d.players.filter(function(id){ return validIds.indexOf(id) >= 0; });
@@ -735,11 +800,11 @@ initTheme();
     '</div>';
 
     html += '<div class="field">' +
-      '<label>경기 방식</label>' +
+      '<label>경기 방식 <span>목표 ' + st.defaultTargetScore + '점</span></label>' +
       '<div class="seg">' +
         '<button data-act="plan-mode" data-mode="doubles" class="' + (d.mode === 'doubles' ? 'on' : '') + '">복식 (2:2)</button>' +
         '<button data-act="plan-mode" data-mode="singles" class="' + (d.mode === 'singles' ? 'on' : '') + '">단식 (1:1)</button>' +
-        '<button data-act="plan-mode" data-mode="triples" class="' + (d.mode === 'triples' ? 'on' : '') + '">3:3</button>' +
+        (st.triplesEnabled ? '<button data-act="plan-mode" data-mode="triples" class="' + (d.mode === 'triples' ? 'on' : '') + '">3:3</button>' : '') +
       '</div>' +
     '</div>';
 
@@ -777,6 +842,7 @@ initTheme();
      렌더 — 전체
      ===================================================== */
   function render(){
+    applyCommonUI();
     renderHero();
     renderDateBar();
     renderEntry();
@@ -805,15 +871,25 @@ initTheme();
   }
 
   function setMode(mode){
+    if(mode === 'triples' && !commonSettings().triplesEnabled) return;
     S.mode = mode;
-    var per = teamSize(mode);
+    fitEntryToMode();
+    render();
+  }
+
+  // 지금 경기 방식에 맞지 않는 팀 칸(3:3 → 복식 등)을 비운다.
+  function fitEntryToMode(){
+    var per = teamSize(S.mode);
     while(S.entry.a.length < 3) S.entry.a.push(null);
     while(S.entry.b.length < 3) S.entry.b.push(null);
     for(var i = per; i < 3; i++){
       S.entry.a[i] = null;
       S.entry.b[i] = null;
     }
-    render();
+    if(S.focus){
+      var fi = Number(String(S.focus).slice(1));
+      if(!(fi < per)) S.focus = null;
+    }
   }
 
   function pickPlayer(id){
@@ -840,6 +916,15 @@ initTheme();
     if(team === 'a') S.entry.sa = String(next); else S.entry.sb = String(next);
     var input = document.querySelector('.sc-val[data-team="' + team + '"]');
     if(input) input.value = String(next);
+    syncSaveButton();
+  }
+
+  // 기본 목표 점수 버튼 — 그 팀 점수를 목표 점수로 한 번에 채운다 (21점제 등).
+  function setTargetScore(team){
+    var target = String(Number(commonSettings().defaultTargetScore) || 21);
+    if(team === 'a') S.entry.sa = target; else S.entry.sb = target;
+    var input = document.querySelector('.sc-val[data-team="' + team + '"]');
+    if(input) input.value = target;
     syncSaveButton();
   }
 
@@ -917,11 +1002,14 @@ initTheme();
   function openPlan(){
     var roster = loadRoster();
     var plan = loadPlan(S.date);
+    var st = commonSettings();
     if(plan && plan.playerIds && plan.playerIds.length){
       var ids = plan.playerIds.filter(function(id){
         return roster.some(function(p){ return p.id === id; });
       });
-      S.planDraft = { players: ids, mode: plan.mode || S.mode, perGame: plan.perGame || null };
+      var pmode = plan.mode || S.mode;
+      if(pmode === 'triples' && !st.triplesEnabled) pmode = effectiveDefaultMode(st);
+      S.planDraft = { players: ids, mode: pmode, perGame: plan.perGame || null };
     } else {
       S.planDraft = { players: roster.map(function(p){ return p.id; }), mode: S.mode, perGame: null };
     }
@@ -1125,6 +1213,136 @@ initTheme();
   }
 
   /* =====================================================
+     설정 시트 — 내 화면 설정(개인) / 모임 공통 설정(DB)
+     ===================================================== */
+  function setStatusText(msg){
+    var el = $('#setStatus');
+    if(el) el.textContent = msg || '';
+  }
+  function settingsDraftNow(){
+    var st = commonSettings();
+    return {
+      title: st.title, subtitle: st.subtitle, notice: st.notice,
+      triplesEnabled: !!st.triplesEnabled, defaultMode: st.defaultMode,
+      defaultTargetScore: Number(st.defaultTargetScore)
+    };
+  }
+  function openSettings(){
+    S.settingsDraft = settingsDraftNow();
+    var t = $('#setTitle'), s = $('#setSubtitle'), n = $('#setNotice');
+    if(t) t.value = S.settingsDraft.title;
+    if(s) s.value = S.settingsDraft.subtitle;
+    if(n) n.value = S.settingsDraft.notice;
+    setStatusText('');
+    renderSettingsSheet();
+    $('#settingsOverlay').hidden = false;
+  }
+  function closeSettings(){
+    $('#settingsOverlay').hidden = true;
+    S.settingsDraft = null;
+  }
+  function renderSettingsSheet(){
+    var d = S.settingsDraft || settingsDraftNow();
+    if(!S.settingsDraft) S.settingsDraft = d;
+    syncPrefUI();
+    var mark = function(sel, on){
+      var els = document.querySelectorAll(sel);
+      for(var i = 0; i < els.length; i++){
+        var hit = on(els[i]);
+        els[i].classList.toggle('on', hit);
+        els[i].setAttribute('aria-pressed', hit ? 'true' : 'false');
+      }
+    };
+    mark('#setTriplesRow [data-on]', function(b){ return (b.getAttribute('data-on') === '1') === !!d.triplesEnabled; });
+    mark('#setModeRow [data-mode]', function(b){ return b.getAttribute('data-mode') === d.defaultMode; });
+    mark('#setTargetRow [data-score]', function(b){ return Number(b.getAttribute('data-score')) === Number(d.defaultTargetScore); });
+    var triBtn = document.querySelector('#setModeRow [data-mode="triples"]');
+    if(triBtn) triBtn.disabled = !d.triplesEnabled;
+  }
+  function setDraftTriples(on){
+    if(!S.settingsDraft) return;
+    S.settingsDraft.triplesEnabled = !!on;
+    if(!on && S.settingsDraft.defaultMode === 'triples') S.settingsDraft.defaultMode = 'doubles';
+    setStatusText('');
+    renderSettingsSheet();
+  }
+  function setDraftMode(mode){
+    if(!S.settingsDraft) return;
+    if(mode === 'triples' && !S.settingsDraft.triplesEnabled) return;
+    if(['singles', 'doubles', 'triples'].indexOf(mode) < 0) return;
+    S.settingsDraft.defaultMode = mode;
+    setStatusText('');
+    renderSettingsSheet();
+  }
+  function setDraftTarget(score){
+    if(!S.settingsDraft) return;
+    if([11, 15, 21, 25].indexOf(Number(score)) < 0) return;
+    S.settingsDraft.defaultTargetScore = Number(score);
+    setStatusText('');
+    renderSettingsSheet();
+  }
+  function saveCommonSettings(){
+    var d = S.settingsDraft;
+    if(!d) return;
+    var title = String($('#setTitle').value || '').trim();
+    var subtitle = String($('#setSubtitle').value || '').trim();
+    var notice = String($('#setNotice').value || '').trim();
+    if(!title){ toast('상단 헤더 제목을 입력해 주세요.'); $('#setTitle').focus(); return; }
+    var next = {
+      title: title.slice(0, 40),
+      subtitle: subtitle.slice(0, 80),
+      notice: notice.slice(0, 120),
+      triplesEnabled: !!d.triplesEnabled,
+      defaultMode: d.defaultMode,
+      defaultTargetScore: Number(d.defaultTargetScore)
+    };
+    if(next.defaultMode === 'triples' && !next.triplesEnabled) next.defaultMode = 'doubles';
+    if([11, 15, 21, 25].indexOf(next.defaultTargetScore) < 0) next.defaultTargetScore = 21;
+    var prevDefault = effectiveDefaultMode(commonSettings());
+    var btn = $('#saveCommonBtn');
+    if(btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
+    setStatusText('');
+    track(data.saveSettings(next)).then(function(row){
+      DB.settings = row || next;
+      d.title = next.title; d.subtitle = next.subtitle; d.notice = next.notice;
+      d.triplesEnabled = next.triplesEnabled; d.defaultMode = next.defaultMode; d.defaultTargetScore = next.defaultTargetScore;
+      $('#setTitle').value = d.title; $('#setSubtitle').value = d.subtitle; $('#setNotice').value = d.notice;
+      var nextDefault = effectiveDefaultMode(DB.settings);
+      if(prevDefault !== nextDefault || (S.mode === 'triples' && !DB.settings.triplesEnabled)){
+        S.mode = nextDefault;
+        fitEntryToMode();
+      }
+      render();
+      if(!$('#settingsOverlay').hidden) renderSettingsSheet();
+      setStatusText('저장 완료 ✓ 모든 선생님께 적용됐어요.');
+      toast('모임 공통 설정을 저장했어요.');
+    }).catch(function(){
+      toast('공통 설정을 저장하지 못했어요. 연결을 확인해 주세요.');
+    }).then(function(){
+      var b = $('#saveCommonBtn');
+      if(b){ b.disabled = false; b.textContent = '공통 설정 저장'; }
+    });
+  }
+  function resetCommonDialog(){
+    openDialog({
+      title: '모임 공통 설정을 기본값으로 되돌릴까요?',
+      msg: '헤더 제목·부제목, 3:3 매치(켜기), 기본 경기 방식(복식), 기본 목표 점수(21점), 한줄 공지(비움)가 처음 값으로 돌아가요. 모든 선생님 화면에 함께 적용됩니다.',
+      ok: '되돌리기',
+      onOk: function(){
+        S.settingsDraft = {
+          title: COMMON_DEFAULTS.title, subtitle: COMMON_DEFAULTS.subtitle, notice: COMMON_DEFAULTS.notice,
+          triplesEnabled: true, defaultMode: COMMON_DEFAULTS.defaultMode, defaultTargetScore: COMMON_DEFAULTS.defaultTargetScore
+        };
+        $('#setTitle').value = COMMON_DEFAULTS.title;
+        $('#setSubtitle').value = COMMON_DEFAULTS.subtitle;
+        $('#setNotice').value = COMMON_DEFAULTS.notice;
+        renderSettingsSheet();
+        saveCommonSettings();
+      }
+    });
+  }
+
+  /* =====================================================
      이벤트
      ===================================================== */
   document.addEventListener('click', function(ev){
@@ -1164,6 +1382,19 @@ initTheme();
       case 'del-match': deleteMatch(el.getAttribute('data-id')); break;
       case 'open-plan': openPlan(); break;
       case 'close-plan': closePlan(); break;
+      case 'open-settings': openSettings(); break;
+      case 'close-settings': closeSettings(); break;
+      case 'pref-theme': setPref('theme', el.getAttribute('data-theme')); break;
+      case 'pref-font': setPref('font', el.getAttribute('data-font')); break;
+      case 'pref-size': setPref('fontSize', el.getAttribute('data-size')); break;
+      case 'pref-clipart': setPref('clipart', el.getAttribute('data-clip') === 'on'); break;
+      case 'reset-prefs': resetPrefs(); toast('내 화면 설정을 기본값으로 되돌렸어요.'); break;
+      case 'set-triples': setDraftTriples(el.getAttribute('data-on') === '1'); break;
+      case 'set-mode': setDraftMode(el.getAttribute('data-mode')); break;
+      case 'set-target': setDraftTarget(Number(el.getAttribute('data-score'))); break;
+      case 'save-common': saveCommonSettings(); break;
+      case 'reset-common': resetCommonDialog(); break;
+      case 'score-target': setTargetScore(el.getAttribute('data-team')); break;
       case 'plan-toggle': {
         var pid = el.getAttribute('data-id');
         var list = S.planDraft.players;
@@ -1174,7 +1405,14 @@ initTheme();
       }
       case 'plan-all': S.planDraft.players = loadRoster().map(function(p){ return p.id; }); renderPlanSheet(); break;
       case 'plan-none': S.planDraft.players = []; renderPlanSheet(); break;
-      case 'plan-mode': S.planDraft.mode = el.getAttribute('data-mode'); S.planDraft.perGame = null; renderPlanSheet(); break;
+      case 'plan-mode': {
+        var pmode = el.getAttribute('data-mode');
+        if(pmode === 'triples' && !commonSettings().triplesEnabled) break;
+        S.planDraft.mode = pmode;
+        S.planDraft.perGame = null;
+        renderPlanSheet();
+        break;
+      }
       case 'plan-pergame': S.planDraft.perGame = Number(el.getAttribute('data-g')); renderPlanSheet(); break;
       case 'plan-generate': generatePlan(); break;
       case 'plan-save': savePlanMatch(Number(el.getAttribute('data-i')), false); break;
@@ -1218,6 +1456,10 @@ initTheme();
     var t = ev.target;
     if(!t || !t.getAttribute) return;
 
+    if(t.id === 'setTitle' && S.settingsDraft){ S.settingsDraft.title = t.value; setStatusText(''); return; }
+    if(t.id === 'setSubtitle' && S.settingsDraft){ S.settingsDraft.subtitle = t.value; setStatusText(''); return; }
+    if(t.id === 'setNotice' && S.settingsDraft){ S.settingsDraft.notice = t.value; setStatusText(''); return; }
+
     if(t.classList && t.classList.contains('sc-val')){
       var team = t.getAttribute('data-team');
       var clean = String(t.value).replace(/[^0-9]/g, '').slice(0, 2);
@@ -1255,7 +1497,8 @@ initTheme();
     if(ev.key === 'Escape'){
       if(!$('#dlgOverlay').hidden){ closeDialog(); return; }
       if(!$('#playerOverlay').hidden){ closePlayer(); return; }
-      if(!$('#planOverlay').hidden){ closePlan(); }
+      if(!$('#planOverlay').hidden){ closePlan(); return; }
+      if(!$('#settingsOverlay').hidden){ closeSettings(); return; }
     }
   });
 
@@ -1264,6 +1507,7 @@ initTheme();
       if(ev.target !== ov) return;
       if(ov.id === 'planOverlay') closePlan();
       if(ov.id === 'playerOverlay') closePlayer();
+      if(ov.id === 'settingsOverlay') closeSettings();
       if(ov.id === 'dlgOverlay') closeDialog();
     });
   });
@@ -1280,14 +1524,14 @@ initTheme();
      공유 동기화 — 다른 선생님이 넣은 기록을 10초마다 읽어 온다
      ===================================================== */
   function snapshot(){
-    return JSON.stringify([DB.players, DB.matches, DB.plans]);
+    return JSON.stringify([DB.players, DB.matches, DB.plans, DB.settings]);
   }
 
   function uiBusy(){
     if(document.hidden) return true;
     var a = document.activeElement;
     if(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return true;
-    var ids = ['dlgOverlay', 'planOverlay', 'playerOverlay'];
+    var ids = ['dlgOverlay', 'planOverlay', 'playerOverlay', 'settingsOverlay'];
     for(var i = 0; i < ids.length; i++){
       var el = document.getElementById(ids[i]);
       if(el && !el.hidden) return true;
@@ -1380,6 +1624,7 @@ initTheme();
     bootFetch().then(function(payload){
       if(bootFinished) return;
       applyBootstrap(payload);
+      S.mode = effectiveDefaultMode(commonSettings());
       DATA_READY = true;
       finishBoot();
     }).catch(function(){

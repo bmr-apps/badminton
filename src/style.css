@@ -34,6 +34,10 @@
     --boot-bg:radial-gradient(rgba(217,119,6,.10) 1px, transparent 1.2px) 0 0/14px 14px,linear-gradient(180deg,var(--bg-deep),var(--bg) 340px);
     --safe:env(safe-area-inset-bottom,0px);
     --safe-t:env(safe-area-inset-top,0px);
+    /* 글씨체 — html[data-font] 로 바꾼다 (내 화면 설정) */
+    --font-body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    --font-head:Jua,"Pretendard Variable",Pretendard,sans-serif;
+    --font-num:"Barlow Condensed","Pretendard Variable",Pretendard,sans-serif;
   }
 
   /* Navy — 흰/연한 슬레이트 배경에 차분한 네이비 포인트(#1c3259) */
@@ -108,23 +112,59 @@
       linear-gradient(180deg,#111a33 0%,#0c1222 55%,#080c18 100%);
   }
 
-  /* ---------- 테마 선택기 ---------- */
+  /* ---------- 내 화면 설정 (개인 · html[data-*]) ---------- */
+  /* 글씨체 — 기본(Pretendard)은 :root 값 그대로, 고른 글씨체만 덮어쓴다 */
+  html[data-font="jua"]{
+    --font-body:Jua,"Pretendard Variable",Pretendard,sans-serif;
+    --font-head:Jua,"Pretendard Variable",Pretendard,sans-serif;
+    --font-num:Jua,"Pretendard Variable",Pretendard,sans-serif;
+  }
+  html[data-font="gowun"]{
+    --font-body:"Gowun Batang","Pretendard Variable",Pretendard,serif;
+    --font-head:"Gowun Batang","Pretendard Variable",Pretendard,serif;
+    --font-num:"Gowun Batang","Pretendard Variable",Pretendard,serif;
+  }
+  html[data-font="noto"]{
+    --font-body:"Noto Sans KR","Pretendard Variable",Pretendard,sans-serif;
+    --font-head:"Noto Sans KR","Pretendard Variable",Pretendard,sans-serif;
+    --font-num:"Noto Sans KR","Pretendard Variable",Pretendard,sans-serif;
+  }
+  /* 글자 크기 — 화면 전체를 같은 비율로 키우고 줄인다 */
+  html[data-size="small"]{zoom:.92}
+  html[data-size="large"]{zoom:1.12}
+  /* zoom 은 vh 도 함께 키우므로, 시트 높이는 비율을 나눠 화면 밖으로 넘치지 않게 맞춘다 */
+  html[data-size="large"] .sheet{max-height:82vh}
+  html[data-size="small"] .sheet{max-height:100vh}
+  @media (min-width:720px){
+    html[data-size="large"] .sheet{max-height:76.8vh}
+    html[data-size="small"] .sheet{max-height:93.5vh}
+  }
+  /* 배경 클립아트 — 헤더 배지·빈 화면 그림·대기 화면 그림 숨김 */
+  html[data-clipart="off"] .badge,
+  html[data-clipart="off"] .empty img,
+  html[data-clipart="off"] .boot-badge{display:none}
+
+  /* ---------- 설정 버튼 (헤더 우측 — 예전 테마 선택 버튼 자리) ---------- */
   .hero-bar{position:relative;z-index:2;display:flex;justify-content:flex-end;max-width:960px;margin:9px auto 0}
-  .theme-pick{
-    display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
-    background:var(--pick-bg);border:1.5px solid var(--line);
+  .settings-btn{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    background:var(--pick-bg);border:1.5px solid var(--line);color:var(--ink-2);
+    font-size:12px;font-weight:800;letter-spacing:-.1px;line-height:1.2;
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 2px 6px rgba(0,0,0,.06);
   }
-  .theme-pick button{
-    display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;
-    border-radius:999px;padding:4px 9px;font-size:10.5px;font-weight:800;
-    letter-spacing:-.1px;color:var(--muted);line-height:1.2;
+  .settings-btn .sb-ico{font-size:13px;line-height:1}
+  .settings-btn:active{transform:translateY(1px)}
+
+  /* ---------- 모임 공통 한줄 공지 ---------- */
+  .notice-banner{
+    display:flex;align-items:flex-start;gap:8px;
+    background:var(--lemon-2);border:1.5px solid var(--line);border-radius:14px;
+    padding:9px 12px;margin-bottom:12px;
+    font-size:12px;font-weight:800;line-height:1.45;color:var(--on-ink);
+    letter-spacing:-.1px;box-shadow:var(--shadow);overflow-wrap:anywhere;
   }
-  .theme-pick button i{width:10px;height:10px;border-radius:50%;display:block;flex:0 0 auto}
-  .theme-pick button[data-theme="yellow"] i{background:linear-gradient(135deg,#FDE68A,#F59E0B)}
-  .theme-pick button[data-theme="navy"] i{background:linear-gradient(135deg,#4b6da3,#1c3259)}
-  .theme-pick button[data-theme="night"] i{background:linear-gradient(135deg,#3a4a80,#0b1020);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-  .theme-pick button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .notice-banner .nb-ico{flex:0 0 auto;font-size:13px;line-height:1.35}
 
   /* ---------- 테마별 조화 ---------- */
   html[data-theme="night"] .card,
@@ -148,7 +188,7 @@
   body{
     min-height:100vh;
     color:var(--ink);
-    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-family:var(--font-body);
     font-size:14px;
     line-height:1.45;
     overflow-x:hidden;
@@ -178,7 +218,7 @@
   .badge img{width:100%;height:100%;object-fit:cover;mix-blend-mode:var(--img-blend);display:block}
   .hbrand{flex:1;min-width:0}
   .hbrand h1{
-    font-family:Jua,"Do Hyeon",Pretendard,sans-serif;
+    font-family:var(--font-head);
     font-size:21px;letter-spacing:-.3px;line-height:1.15;
     color:var(--ink);
   }
@@ -187,7 +227,7 @@
     flex:0 0 auto;text-align:center;padding:5px 10px;border-radius:12px;
     background:var(--hstat-bg);border:1.5px solid var(--line);
   }
-  .hstat b{display:block;font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:19px;line-height:1;color:var(--honey-deep)}
+  .hstat b{display:block;font-family:var(--font-num);font-size:19px;line-height:1;color:var(--honey-deep)}
   .hstat span{font-size:9.5px;color:var(--muted);letter-spacing:-.2px}
   .hero svg .r1{stroke:var(--hero-rule)}
   .hero svg .r2{stroke:var(--hero-rule-2)}
@@ -207,15 +247,15 @@
     min-width:0;
   }
   .card-title{
-    font-family:Jua,Pretendard,sans-serif;
+    font-family:var(--font-head);
     font-size:16px;letter-spacing:-.2px;display:flex;align-items:baseline;gap:7px;
   }
-  .card-title small{font-family:Pretendard,sans-serif;font-size:11px;font-weight:600;color:var(--muted)}
+  .card-title small{font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--muted)}
 
   /* ---------- date bar ---------- */
   .datebar{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 14px 11px;margin-bottom:12px;text-align:center}
   .datebtn{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:0;border:0;background:transparent}
-  .datebtn .dnum{font-family:Jua,Pretendard,sans-serif;font-size:26px;line-height:1.15;color:var(--ink);letter-spacing:.3px}
+  .datebtn .dnum{font-family:var(--font-head);font-size:26px;line-height:1.15;color:var(--ink);letter-spacing:.3px}
   .datebtn .dow{font-size:13px;font-weight:800;color:var(--honey-deep);letter-spacing:.3px;margin-top:2px}
   .date-native{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;background:transparent}
   .today-tag{position:absolute;top:10px;right:12px;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--lemon-2);color:var(--honey-deep)}
@@ -260,7 +300,7 @@
   .slot.focus{border-color:var(--honey);box-shadow:0 0 0 3px rgba(245,158,11,.18)}
   .slot .splus{font-size:15px;color:var(--soft-ink);font-weight:400}
   .sname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .vs{position:relative;display:grid;place-items:center;font-family:Jua,Pretendard,sans-serif;font-size:11px;color:var(--honey)}
+  .vs{position:relative;display:grid;place-items:center;font-family:var(--font-head);font-size:11px;color:var(--honey)}
   .vs::before{content:"";position:absolute;top:6px;bottom:6px;left:50%;border-left:2px dashed var(--line);transform:translateX(-1px)}
   .vs span{position:relative;background:var(--lemon-3);padding:3px 1px;border-radius:6px;z-index:1}
   .scorebox{
@@ -275,7 +315,7 @@
   .sc-btn:active{background:var(--lemon)}
   .sc-val{
     width:100%;min-width:0;border:0;background:transparent;text-align:center;
-    font-family:"Barlow Condensed",Pretendard,sans-serif;
+    font-family:var(--font-num);
     font-size:26px;font-weight:700;padding:0;line-height:1.1;
     color:var(--ink);
   }
@@ -355,7 +395,7 @@
   .rnd-score{display:flex;align-items:center;gap:3px}
   .rnd-score input{
     width:30px;border:1.5px solid var(--line);border-radius:8px;background:var(--lemon-3);
-    text-align:center;font-family:"Barlow Condensed",Pretendard,sans-serif;
+    text-align:center;font-family:var(--font-num);
     font-size:16px;font-weight:700;padding:3px 0;
   }
   .rnd-score span{color:var(--muted);font-size:11px;font-weight:700}
@@ -371,7 +411,7 @@
   .tname.b{text-align:right}
   .msc{
     display:flex;align-items:baseline;gap:2px;
-    font-family:"Barlow Condensed",Pretendard,sans-serif;
+    font-family:var(--font-num);
     font-size:20px;font-weight:700;color:var(--ink);line-height:1;
   }
   .msc .lo{color:var(--muted);font-weight:600}
@@ -408,8 +448,8 @@
     background:var(--card);border:1.5px solid var(--line);border-radius:15px;
     padding:9px 6px;text-align:center;position:relative;overflow:hidden;box-shadow:var(--shadow);
   }
-  .stat b{display:block;font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:23px;line-height:1.1;color:var(--honey-deep)}
-  .stat b.txt{font-family:Pretendard,sans-serif;font-size:13px;font-weight:800;color:var(--ink);padding-top:4px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat b{display:block;font-family:var(--font-num);font-size:23px;line-height:1.1;color:var(--honey-deep)}
+  .stat b.txt{font-family:var(--font-body);font-size:13px;font-weight:800;color:var(--ink);padding-top:4px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stat span{font-size:9.5px;color:var(--muted);font-weight:600;display:block;margin-top:1px}
   .subtabs{display:flex;gap:6px;margin-bottom:11px}
   .subtabs button{
@@ -425,7 +465,7 @@
     text-align:left;width:100%;
   }
   .rk{
-    font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:17px;font-weight:700;
+    font-family:var(--font-num);font-size:17px;font-weight:700;
     color:var(--honey-deep);text-align:center;
   }
   .rk.top{background:var(--lemon);border-radius:7px;color:var(--on-ink)}
@@ -433,7 +473,7 @@
   .lbname{font-size:13.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lbsub{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:-.2px}
   .rate{text-align:right;flex:0 0 auto}
-  .rate b{font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:18px;font-weight:700;color:var(--ink)}
+  .rate b{font-family:var(--font-num);font-size:18px;font-weight:700;color:var(--ink)}
   .rate span{display:block;font-size:9px;color:var(--muted);font-weight:700}
 
   .chem-pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
@@ -442,7 +482,7 @@
     border:1.5px solid var(--line);border-radius:16px;padding:11px;background:var(--card);margin-bottom:10px;
   }
   .pcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-  .pcard-name{font-family:Jua,Pretendard,sans-serif;font-size:17px}
+  .pcard-name{font-family:var(--font-head);font-size:17px}
   .pcard-rec{font-size:10.5px;font-weight:700;color:var(--muted);text-align:right}
   .pcard-rec b{color:var(--honey-deep);font-size:12px}
   .prow{
@@ -453,7 +493,7 @@
   .sec-head + .prow{border-top:0;padding-top:2px}
   .prow-name{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:6px}
   .prow-sub{font-size:10px;color:var(--muted);margin-top:2px;font-weight:600}
-  .prow-rate{font-family:"Barlow Condensed",Pretendard,sans-serif;font-size:16px;font-weight:700;color:var(--honey-deep);text-align:right}
+  .prow-rate{font-family:var(--font-num);font-size:16px;font-weight:700;color:var(--honey-deep);text-align:right}
   .bar{height:5px;border-radius:99px;background:var(--lemon-2);margin-top:5px;overflow:hidden}
   .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary-1),var(--primary-2))}
 
@@ -492,7 +532,7 @@
     box-shadow:var(--badge-shadow);
   }
   .boot-badge img{width:100%;height:100%;object-fit:cover;mix-blend-mode:var(--img-blend);display:block}
-  .boot-inner h2{font-family:Jua,Pretendard,sans-serif;font-size:19px;letter-spacing:-.3px;color:var(--ink)}
+  .boot-inner h2{font-family:var(--font-head);font-size:19px;letter-spacing:-.3px;color:var(--ink)}
   .boot-msg{margin:8px 0 0;font-size:13px;font-weight:800;color:var(--honey-deep);letter-spacing:-.2px}
   .boot-bar{height:6px;border-radius:99px;background:var(--lemon-2);margin:12px 0 12px;overflow:hidden}
   .boot-bar i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));transition:width .5s ease}
@@ -577,7 +617,7 @@
   @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
   .sheet-grip{width:38px;height:4px;border-radius:99px;background:var(--line);margin:9px auto 2px;flex:0 0 auto}
   .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 16px 10px;flex:0 0 auto}
-  .sheet-head h2{font-family:Jua,Pretendard,sans-serif;font-size:18px;letter-spacing:-.3px}
+  .sheet-head h2{font-family:var(--font-head);font-size:18px;letter-spacing:-.3px}
   .sheet-sub{margin:3px 0 0;font-size:11px;color:var(--muted);font-weight:600}
   .sheet-body{overflow-y:auto;padding:2px 16px calc(22px + var(--safe));-webkit-overflow-scrolling:touch}
   @media (min-width:720px){
@@ -603,7 +643,7 @@
     animation:pop .2s ease;
   }
   @keyframes pop{from{transform:scale(.95);opacity:.5}to{transform:none;opacity:1}}
-  .dlg h3{font-family:Jua,Pretendard,sans-serif;font-size:16px;margin-bottom:6px}
+  .dlg h3{font-family:var(--font-head);font-size:16px;margin-bottom:6px}
   .dlg p{margin:0 0 12px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
   .dlg .dlg-input{
     width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--lemon-3);
@@ -963,3 +1003,83 @@
   .card-title.small-title{font-size:13px}
   .sec-sub{font-size:10px;color:var(--muted);font-weight:700}
   .rnamebtn{border:0;background:transparent;text-align:left;padding:0;min-width:0}
+
+  /* =========================================================
+     설정 버튼 · 설정 시트 · 목표 점수 빠른 입력
+     (모바일 기본 스타일. 960px 이상은 위 미디어 쿼리의 .pill · .ibtn 이 덮어쓴다)
+     ========================================================= */
+  .ibtn{
+    flex:0 0 auto;width:30px;height:30px;border-radius:10px;
+    border:1.5px solid var(--line);background:var(--card);color:var(--ink-2);
+    font-size:14px;font-weight:700;display:grid;place-items:center;
+  }
+  .pillrow{display:flex;flex-wrap:wrap;gap:6px}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;line-height:1.2;
+    border:1.5px solid var(--line);background:var(--card);border-radius:999px;
+    padding:7px 12px;font-size:12.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.2px;
+  }
+  .pill.on{background:var(--lemon);border-color:var(--on-line);color:var(--on-ink)}
+  .pill:disabled{opacity:.4;cursor:not-allowed}
+  .pill .tdot{width:10px;height:10px;border-radius:50%;display:block;flex:0 0 auto}
+  .tdot.t-yellow{background:linear-gradient(135deg,#FDE68A,#F59E0B)}
+  .tdot.t-navy{background:linear-gradient(135deg,#4b6da3,#1c3259)}
+  .tdot.t-night{background:linear-gradient(135deg,#3a4a80,#0b1020);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+  /* 글씨체 미리보기 — 고르는 사람이 모양을 바로 알 수 있게 그 글씨체로 쓴다 */
+  .pill.f-pretendard{font-family:"Pretendard Variable",Pretendard,sans-serif}
+  .pill.f-jua{font-family:Jua,Pretendard,sans-serif;font-size:13.5px}
+  .pill.f-gowun{font-family:"Gowun Batang",Pretendard,serif}
+  .pill.f-noto{font-family:"Noto Sans KR",Pretendard,sans-serif}
+
+  .targetrow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+  .targetrow .tlabel{font-size:10.5px;font-weight:700;color:var(--muted);margin-right:auto}
+  .targetrow .tlabel b{color:var(--honey-deep);font-size:12px}
+  .targetrow .tbtn{
+    border:1.5px solid var(--line);background:var(--lemon-3);border-radius:999px;
+    padding:5px 10px;font-size:10.5px;font-weight:800;color:var(--honey-deep);line-height:1.2;
+  }
+  .targetrow .tbtn:active{background:var(--lemon)}
+
+  .settings-sheet{max-width:560px}
+  .set-sec{
+    border:1.5px solid var(--line);border-radius:18px;background:var(--card);
+    padding:13px 13px 12px;margin-bottom:12px;
+  }
+  .set-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .set-sec-head h3{font-family:var(--font-head);font-size:15px;letter-spacing:-.2px;color:var(--ink)}
+  .set-tag{
+    flex:0 0 auto;font-size:9.5px;font-weight:800;color:var(--honey-deep);
+    background:var(--lemon-2);border-radius:999px;padding:3px 8px;white-space:nowrap;
+  }
+  .set-sec .field{margin-bottom:12px}
+  .set-sec .field > label{display:flex;align-items:baseline; justify-content:space-between;gap:8px;font-size:11px;font-weight:800;color:var(--ink-2);margin-bottom:7px}
+  .set-sec .field > label span{font-weight:700;color:var(--muted);font-size:10px;text-align:right}
+  .set-input{
+    width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--lemon-3);
+    padding:10px 12px;font-size:13px;font-weight:700;color:var(--ink);
+  }
+  .set-input::placeholder{color:var(--ph-2);font-weight:600}
+  .set-input:focus{outline:none;border-color:var(--honey);box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+  html[data-theme="night"] .set-input:focus{box-shadow:0 0 0 3px rgba(232,201,128,.2)}
+  .set-foot{display:flex;justify-content:flex-end}
+  .set-save{margin-top:2px}
+  .set-save .btn{width:100%}
+  .set-save-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .set-status{font-size:10.5px;font-weight:800;color:var(--win);line-height:1.35;min-width:0}
+  html[data-theme="night"] .set-sec{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  @media (min-width:960px){
+    .settings-sheet{max-width:620px}
+    .set-sec{padding:16px 16px 14px;border-radius:20px;margin-bottom:14px}
+    .set-sec-head h3{font-size:18px}
+    .set-tag{font-size:11px;padding:4px 10px}
+    .set-sec .field > label{font-size:12.5px;margin-bottom:8px}
+    .set-sec .field > label span{font-size:12px}
+    .set-input{font-size:15px;padding:12px 14px;border-radius:13px}
+    .set-status{font-size:12px}
+    .targetrow .tlabel{font-size:12px}
+    .targetrow .tlabel b{font-size:14px}
+    .targetrow .tbtn{padding:7px 13px;font-size:12.5px}
+    .notice-banner{font-size:14px;padding:12px 16px;border-radius:16px;margin-bottom:15px}
+    .settings-btn{padding:8px 15px;font-size:14px;gap:7px}
+    .settings-btn .sb-ico{font-size:15px}
+  }
